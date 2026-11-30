@@ -60,10 +60,20 @@ JDKs yet).
 ## Settings
 
 - **Keywords** — comma-separated; case-insensitive by default.
+- **Alarm type** — sound + vibrate, vibrate only, or sound only.
+- **Alarm volume** — slider (0–100%); applies to the alarm sound. Disabled in
+  vibrate-only mode.
 - **Cooldown** — minimum seconds between alarms for repeat matches (default 10).
 - **Keep screen awake** — acquires a screen wake lock during the alarm.
 - **Case-sensitive matching** — off by default.
 - **Watched app** — Brave (`com.brave.browser`) by default (editable in `Prefs.kt`).
+
+## Stopping the alarm
+
+Press **Stop** (in-app or on the alarm notification). Once stopped, the alarm
+will not re-fire for a short grace period (~15s) even if the triggering keyword
+is still on screen, so it can always be dismissed — this fixes an earlier issue
+where a still-visible keyword re-triggered the alarm immediately.
 
 ## Known limitations
 
