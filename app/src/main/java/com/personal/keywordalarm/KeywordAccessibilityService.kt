@@ -23,8 +23,6 @@ class KeywordAccessibilityService : AccessibilityService() {
         private const val MIN_SCAN_INTERVAL_MS = 400L
     }
 
-    @Volatile
-    private var isAlarmActive = false
     private var lastTriggerAt = 0L
     private var lastScanAt = 0L
 
@@ -56,7 +54,10 @@ class KeywordAccessibilityService : AccessibilityService() {
 
         if (matched != null) {
             val cooldownMs = Prefs.getCooldownSeconds(this) * 1000L
-            if (now - lastTriggerAt >= cooldownMs) {
+            val cooldownPassed = now - lastTriggerAt >= cooldownMs
+            // Do not re-fire while an alarm is already sounding or during the
+            // short grace period after the user stopped it.
+            if (cooldownPassed && AlarmState.canTrigger()) {
                 lastTriggerAt = now
                 Log.i(TAG, "Keyword detected: $matched")
                 triggerAlarm(matched)
@@ -96,7 +97,6 @@ class KeywordAccessibilityService : AccessibilityService() {
     }
 
     private fun triggerAlarm(keyword: String) {
-        isAlarmActive = true
         val intent = Intent(this, AlarmService::class.java).apply {
             action = AlarmService.ACTION_START
             putExtra(AlarmService.EXTRA_KEYWORD, keyword)

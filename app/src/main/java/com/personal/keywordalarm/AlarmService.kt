@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -57,6 +56,7 @@ class AlarmService : Service() {
             }
             else -> {
                 val keyword = intent?.getStringExtra(EXTRA_KEYWORD) ?: ""
+                AlarmState.onAlarmStarted()
                 startForeground(NOTIF_ID, buildNotification(keyword))
                 startAlarm()
             }
@@ -86,8 +86,8 @@ class AlarmService : Service() {
     }
 
     private fun startAlarm() {
-        startVibration()
-        startSound()
+        if (Prefs.playVibration(this)) startVibration()
+        if (Prefs.playSound(this)) startSound()
     }
 
     private fun startVibration() {
@@ -109,6 +109,10 @@ class AlarmService : Service() {
             if (alarmUri == null) {
                 alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             }
+            // Scale the chosen percentage (0..100) to a MediaPlayer gain (0f..1f).
+            // Use a gentle curve so low settings are actually quiet.
+            val percent = Prefs.getVolumePercent(this).coerceIn(0, 100)
+            val gain = (percent / 100f).let { it * it } // perceptual-ish taper
             mediaPlayer = MediaPlayer().apply {
                 setDataSource(this@AlarmService, alarmUri!!)
                 setAudioAttributes(
@@ -118,19 +122,17 @@ class AlarmService : Service() {
                         .build()
                 )
                 isLooping = true
+                setVolume(gain, gain)
                 prepare()
                 start()
             }
-            // Make sure the alarm stream is audible.
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-            am.setStreamVolume(AudioManager.STREAM_ALARM, max, 0)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to play alarm sound", e)
         }
     }
 
     private fun stopAlarm() {
+        AlarmState.onAlarmStopped()
         vibrator?.cancel()
         mediaPlayer?.let {
             runCatching { if (it.isPlaying) it.stop() }

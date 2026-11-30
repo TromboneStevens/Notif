@@ -9,6 +9,14 @@
     <string name="enable_monitoring">Enable monitoring</string>
     <string name="keep_awake">Keep screen awake during alarm</string>
     <string name="case_sensitive">Case-sensitive matching</string>
+
+    <string name="alarm_mode_hint">Alarm type</string>
+    <string name="mode_sound_vibrate">Sound and vibrate</string>
+    <string name="mode_vibrate_only">Vibrate only</string>
+    <string name="mode_sound_only">Sound only</string>
+    <string name="volume_hint">Alarm volume</string>
+    <string name="volume_label">Alarm volume: %1$d%%</string>
+
     <string name="cooldown_hint">Cooldown between alarms (seconds)</string>
     <string name="save">Save settings</string>
     <string name="open_accessibility">Open Accessibility settings</string>

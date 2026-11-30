@@ -25,6 +25,30 @@ class MainActivity : AppCompatActivity() {
         binding.switchCaseSensitive.isChecked = Prefs.isCaseSensitive(this)
         binding.cooldownInput.setText(Prefs.getCooldownSeconds(this).toString())
 
+        // Alarm mode.
+        when (Prefs.getAlarmMode(this)) {
+            Prefs.MODE_VIBRATE_ONLY -> binding.modeVibrateOnly.isChecked = true
+            Prefs.MODE_SOUND_ONLY -> binding.modeSoundOnly.isChecked = true
+            else -> binding.modeSoundVibrate.isChecked = true
+        }
+
+        // Volume slider + live label.
+        binding.volumeSeek.progress = Prefs.getVolumePercent(this)
+        updateVolumeLabel(binding.volumeSeek.progress)
+        binding.volumeSeek.setOnSeekBarChangeListener(
+            object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(
+                    sb: android.widget.SeekBar?, progress: Int, fromUser: Boolean
+                ) = updateVolumeLabel(progress)
+
+                override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {}
+            }
+        )
+        // The volume control only matters when sound is on.
+        syncVolumeEnabled()
+        binding.alarmModeGroup.setOnCheckedChangeListener { _, _ -> syncVolumeEnabled() }
+
         binding.saveButton.setOnClickListener { saveSettings() }
 
         binding.switchEnabled.setOnCheckedChangeListener { _, checked ->
@@ -88,14 +112,32 @@ class MainActivity : AppCompatActivity() {
     private fun saveSettings() {
         Prefs.setKeywords(this, binding.keywordInput.text.toString())
         val secs = binding.cooldownInput.text.toString().toIntOrNull() ?: 10
+        val mode = when {
+            binding.modeVibrateOnly.isChecked -> Prefs.MODE_VIBRATE_ONLY
+            binding.modeSoundOnly.isChecked -> Prefs.MODE_SOUND_ONLY
+            else -> Prefs.MODE_SOUND_AND_VIBRATE
+        }
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
             .edit()
             .putInt(Prefs.KEY_COOLDOWN, secs.coerceAtLeast(0))
             .putBoolean(Prefs.KEY_KEEP_AWAKE, binding.switchKeepAwake.isChecked)
             .putBoolean(Prefs.KEY_CASE_SENSITIVE, binding.switchCaseSensitive.isChecked)
+            .putInt(Prefs.KEY_ALARM_MODE, mode)
+            .putInt(Prefs.KEY_VOLUME, binding.volumeSeek.progress)
             .apply()
         Toast.makeText(this, getString(R.string.saved), Toast.LENGTH_SHORT).show()
         updateStatusLabel()
+    }
+
+    private fun updateVolumeLabel(progress: Int) {
+        binding.volumeLabel.text = getString(R.string.volume_label, progress)
+    }
+
+    private fun syncVolumeEnabled() {
+        // Disable the volume slider in vibrate-only mode.
+        val soundOn = !binding.modeVibrateOnly.isChecked
+        binding.volumeSeek.isEnabled = soundOn
+        binding.volumeLabel.isEnabled = soundOn
     }
 
     private fun updateStatusLabel() {
